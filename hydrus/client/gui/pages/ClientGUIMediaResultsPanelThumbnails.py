@@ -175,6 +175,9 @@ class MediaResultsPanelThumbnails( ClientGUIMediaResultsPanel.MediaResultsPanel 
         
         self.verticalScrollBar().setSingleStep( int( round( thumbnail_span_height * thumbnail_scroll_rate ) ) )
         
+        self._smooth_scroll_animation = QC.QPropertyAnimation( self.verticalScrollBar(), b'value', self )
+        self._smooth_scroll_animation.setEasingCurve( QC.QEasingCurve.Type.OutCubic )
+        
         self._widget_event_filter = QP.WidgetEventFilter( self.widget() )
         self._widget_event_filter.EVT_LEFT_DCLICK( self.EventMouseFullScreen )
         self._widget_event_filter.EVT_MIDDLE_DOWN( self.EventMouseFullScreen )
@@ -861,6 +864,8 @@ class MediaResultsPanelThumbnails( ClientGUIMediaResultsPanel.MediaResultsPanel 
     def _ScrollToMedia( self, media ):
         
         if media is not None:
+            
+            self._smooth_scroll_animation.stop()
             
             ( x, y ) = self._GetMediaCoordinates( media )
             
@@ -1866,6 +1871,61 @@ class MediaResultsPanelThumbnails( ClientGUIMediaResultsPanel.MediaResultsPanel 
     def showEvent( self, event ):
         
         self._UpdateScrollBars()
+        
+    
+    def wheelEvent( self, event: QG.QWheelEvent ):
+        
+        new_options = CG.client_controller.new_options
+        
+        angle_delta_y = event.angleDelta().y()
+        
+        # we only want to smoothly animate the discrete clicks of a normal mouse wheel
+        # high-resolution input (trackpads, tilt wheels, ctrl+wheel zoom) is left to the default handler so it stays responsive
+        not_a_plain_vertical_wheel = angle_delta_y == 0 or not event.pixelDelta().isNull() or event.modifiers() != QC.Qt.KeyboardModifier.NoModifier
+        
+        if not_a_plain_vertical_wheel or not new_options.GetBoolean( 'smooth_scroll_thumbnails' ):
+            
+            self._smooth_scroll_animation.stop()
+            
+            super().wheelEvent( event )
+            
+            return
+            
+        
+        scrollbar = self.verticalScrollBar()
+        
+        if scrollbar.minimum() == scrollbar.maximum():
+            
+            super().wheelEvent( event )
+            
+            return
+            
+        
+        num_notches = angle_delta_y / 120
+        
+        scroll_distance = num_notches * QW.QApplication.wheelScrollLines() * scrollbar.singleStep()
+        
+        # a positive angle delta means scrolling up/away from the user, which decreases the scrollbar value
+        if self._smooth_scroll_animation.state() == QC.QAbstractAnimation.State.Running:
+            
+            current_target = self._smooth_scroll_animation.endValue()
+            
+        else:
+            
+            current_target = scrollbar.value()
+            
+        
+        new_target = int( round( current_target - scroll_distance ) )
+        
+        new_target = min( max( new_target, scrollbar.minimum() ), scrollbar.maximum() )
+        
+        self._smooth_scroll_animation.stop()
+        self._smooth_scroll_animation.setDuration( new_options.GetInteger( 'smooth_scroll_thumbnails_duration_ms' ) )
+        self._smooth_scroll_animation.setStartValue( scrollbar.value() )
+        self._smooth_scroll_animation.setEndValue( new_target )
+        self._smooth_scroll_animation.start()
+        
+        event.accept()
         
     
     def ShowMenu( self ):
