@@ -75,6 +75,12 @@ class ThumbnailsPanel( ClientGUIOptionsPanelBase.OptionsPagePanel ):
         
         self._thumbnail_scroll_rate = QW.QLineEdit( thumbnail_interaction_box )
         
+        self._smooth_scroll_thumbnails = QW.QCheckBox( thumbnail_interaction_box )
+        self._smooth_scroll_thumbnails.setToolTip( ClientGUIFunctions.WrapToolTip( 'Animate mouse-wheel scrolling so the thumbnail grid glides to its new position instead of jumping. Does not apply to trackpad/high-resolution scrolling, which is already smooth.' ) )
+        
+        self._smooth_scroll_thumbnails_duration_ms = ClientGUICommon.BetterSpinBox( thumbnail_interaction_box, min=1, max=2000 )
+        self._smooth_scroll_thumbnails_duration_ms.setToolTip( ClientGUIFunctions.WrapToolTip( 'How long each smooth-scroll animation takes. Higher is slower and floatier, lower is snappier.' ) )
+        
         #
         
         thumbnail_misc_box = ClientGUICommon.StaticBox( self, 'media background' )
@@ -110,6 +116,10 @@ class ThumbnailsPanel( ClientGUIOptionsPanelBase.OptionsPagePanel ):
         self._thumbnail_visibility_scroll_percent.setValue( self._new_options.GetInteger( 'thumbnail_visibility_scroll_percent' ) )
         
         self._thumbnail_scroll_rate.setText( self._new_options.GetString( 'thumbnail_scroll_rate' ) )
+        
+        self._smooth_scroll_thumbnails.setChecked( self._new_options.GetBoolean( 'smooth_scroll_thumbnails' ) )
+        
+        self._smooth_scroll_thumbnails_duration_ms.setValue( self._new_options.GetInteger( 'smooth_scroll_thumbnails_duration_ms' ) )
         
         media_background_bmp_path = self._new_options.GetNoneableString( 'media_background_bmp_path' )
         
@@ -159,6 +169,8 @@ class ThumbnailsPanel( ClientGUIOptionsPanelBase.OptionsPagePanel ):
         rows.append( ( '  Only on files with no duration: ', self._focus_preview_on_shift_click_only_static ) )
         rows.append( ( 'Do not scroll down on key navigation if thumbnail at least this % visible: ', self._thumbnail_visibility_scroll_percent ) )
         rows.append( ( 'EXPERIMENTAL: Scroll thumbnails at this rate per scroll tick: ', self._thumbnail_scroll_rate ) )
+        rows.append( ( 'Smoothly animate mouse-wheel thumbnail scrolling: ', self._smooth_scroll_thumbnails ) )
+        rows.append( ( '  Smooth scroll animation duration (ms): ', self._smooth_scroll_thumbnails_duration_ms ) )
         
         gridbox = ClientGUICommon.WrapInGrid( thumbnail_interaction_box, rows )
         
@@ -236,6 +248,10 @@ class ThumbnailsPanel( ClientGUIOptionsPanelBase.OptionsPagePanel ):
             
         
         self._new_options.SetInteger( 'thumbnail_visibility_scroll_percent', self._thumbnail_visibility_scroll_percent.value() )
+        
+        self._new_options.SetBoolean( 'smooth_scroll_thumbnails', self._smooth_scroll_thumbnails.isChecked() )
+        
+        self._new_options.SetInteger( 'smooth_scroll_thumbnails_duration_ms', self._smooth_scroll_thumbnails_duration_ms.value() )
         
         media_background_bmp_path = self._media_background_bmp_path.GetPath()
         
